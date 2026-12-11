@@ -35,6 +35,6 @@ if ($('ask-form')) $('ask-form').onsubmit=event=>{
 };
 if ($('cards')) $('cards').addEventListener('click',async event=>{
  const button=event.target.closest('[data-copy]');if(!button)return;
- const url=visible[Number(button.dataset.copy)].row[10];
+ const url=visibleGroups[Number(button.dataset.copy)].row[10];
  try{await navigator.clipboard.writeText(url);button.textContent='Link copied';}catch{window.prompt('Copy the university link',url);}
 });
