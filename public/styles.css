@@ -174,3 +174,31 @@ footer a { display:block;margin-bottom:.4rem; }
   .quick-search button, .more-button, .ask-line button { transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease; }
   .assistant-shortcut { animation: bec-breathe 3s ease-in-out infinite; }
 }
+
+/* More expressive motion, disabled for visitors who prefer reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes bec-sweep { 0%,100% {background-position:0% 50%} 50% {background-position:100% 50%} }
+  @keyframes bec-ring { 0% {transform:scale(.75);opacity:.45} 75%,100% {transform:scale(1.45);opacity:0} }
+  @keyframes bec-float { 0%,100% {transform:translateY(0)} 50% {transform:translateY(-7px)} }
+  @keyframes bec-logo-enter { from {opacity:0;transform:translateY(-14px) scale(.94)} to {opacity:1;transform:translateY(0) scale(1)} }
+  .hero {background:linear-gradient(115deg,#092e27,#1b6244,#184d3a,#0c332d);background-size:260% 260%;animation:bec-sweep 13s ease-in-out infinite}
+  .brand {animation:bec-logo-enter 700ms cubic-bezier(.2,.8,.2,1) both}
+  .brand img {transition:transform 350ms cubic-bezier(.2,.8,.2,1)}
+  .brand:hover img {transform:rotate(-7deg) scale(1.1)}
+  .hero h1 {animation:bec-rise 900ms 100ms cubic-bezier(.22,1,.36,1) both;text-shadow:0 12px 38px #0005}
+  .official-resources a {transition:transform 220ms ease,color 180ms ease,border-color 180ms ease}
+  .official-resources a:hover {transform:translateX(8px);border-color:var(--lime)}
+  .search-panel {box-shadow:0 15px 38px #193f2325;transition:box-shadow 250ms ease,transform 250ms ease}
+  .search-panel:focus-within {transform:translateY(-3px);box-shadow:0 20px 42px #193f2335}
+  .cards .card {animation:bec-rise 650ms cubic-bezier(.22,1,.36,1) both;transition:transform 260ms cubic-bezier(.2,.8,.2,1),box-shadow 260ms ease,border-color 260ms ease}
+  .card:hover {transform:translateY(-9px) scale(1.01);box-shadow:0 22px 44px #193f232b}
+  .card h3 a {transition:color 180ms ease}
+  .card:hover h3 a {color:#146245}
+  .tag {transition:transform 220ms ease,background-color 220ms ease}
+  .card:hover .tag {transform:translateY(-2px);background:#deeedc}
+  .bookmark {transition:transform 200ms cubic-bezier(.2,.8,.2,1),background-color 200ms ease}
+  .bookmark:hover {transform:scale(1.18) rotate(-8deg)}
+  .assistant-shortcut {animation:bec-breathe 3s ease-in-out infinite,bec-float 4s ease-in-out infinite;isolation:isolate}
+  .assistant-shortcut::before {content:'';position:absolute;inset:0;border:2px solid #94c66e;border-radius:inherit;pointer-events:none;animation:bec-ring 3s ease-out infinite}
+  .coverage-item:hover {transform:translateY(-8px);box-shadow:0 18px 36px #193f2324}
+}

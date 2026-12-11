@@ -109,7 +109,12 @@ function browseUniversity(name){
   clearFilters();
   selects[0].value=name;
   refresh();
-  location.hash='finder';
+  // Jump directly to results rather than animating a long scroll from the directory.
+  const target = document.getElementById('finder');
+  const address = new URL(location.href);
+  address.hash = 'finder';
+  history.replaceState(null, '', address);
+  target.scrollIntoView({behavior:'instant',block:'start'});
   $('q').focus({preventScroll:true});
 }
 function uniLink(university,label){
@@ -173,3 +178,20 @@ $('export').onclick=()=>{
 };
 restoreSearch();
 render();
+
+// Warm a university connection only when a visitor shows interest in its link.
+const warmedCourseOrigins = new Set();
+function warmCourseOrigin(event){
+  const link = event.target.closest('#cards a[href]');
+  if (!link || warmedCourseOrigins.size >= 6) return;
+  let url;
+  try { url = new URL(link.href); } catch { return; }
+  if (url.protocol !== 'https:' || url.origin === location.origin || warmedCourseOrigins.has(url.origin)) return;
+  warmedCourseOrigins.add(url.origin);
+  const hint = document.createElement('link');
+  hint.rel = 'preconnect'; hint.href = url.origin; hint.crossOrigin = 'anonymous';
+  document.head.append(hint);
+}
+$('cards').addEventListener('pointerover',warmCourseOrigin,{passive:true});
+$('cards').addEventListener('pointerdown',warmCourseOrigin,{passive:true});
+$('cards').addEventListener('focusin',warmCourseOrigin);
