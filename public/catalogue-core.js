@@ -1,3 +1,5 @@
+const hiddenCourseUniversities = new Set(['The University of Western Australia','The University of Queensland']);
+for(let i=rows.length-1;i>=0;i--) if(hiddenCourseUniversities.has(rows[i][1])) rows.splice(i,1);
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const subjects={

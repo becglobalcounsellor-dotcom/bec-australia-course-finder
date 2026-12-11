@@ -23,6 +23,7 @@ def legacy_level(name):
  if name.startswith('Bachelor ' ) or name.startswith('Bachelor of '):return 'Bachelor'
  if name.startswith('Master ') or name.startswith('Master of ') or name.startswith('International Master '):return 'Master'
  return ''
+excluded_universities={'The University of Western Australia','The University of Queensland'}
 legacy=json.loads((SRC/'legacy-catalogue.json').read_text())
 files=sorted(SRC.glob('[0-1][0-9]_*.csv'))
 imported_names=set()
@@ -32,7 +33,7 @@ for file in files:
   names={x['university'] for x in csv.DictReader(f)}
   imported_names.update(names)
   if names:download_links.append([sorted(names)[0],f'data/{file.stem}_eligible.csv'])
-rows=[r for r in legacy if r[1] not in imported_names and qualifies(legacy_level(r[0]),r[8])]
+rows=[r for r in legacy if r[1] not in imported_names and r[1] not in excluded_universities and qualifies(legacy_level(r[0]),r[8])]
 downloads=ROOT/'public'/'data';downloads.mkdir(exist_ok=True)
 for file in files:
  with file.open(encoding='utf-8-sig',newline='') as f: data=list(csv.DictReader(f))
@@ -40,7 +41,7 @@ for file in files:
  with (downloads/(file.stem+'_eligible.csv')).open('w',encoding='utf-8-sig',newline='') as f:
   w=csv.DictWriter(f,fieldnames=list(data[0]));w.writeheader();w.writerows(eligible)
  for x in eligible:
-  if not qualifies(x['level'],x['duration']):continue
+  if x['university'] in excluded_universities or not qualifies(x['level'],x['duration']):continue
   amount=x['international_tuition_aud']
   fees=[(x['course_name'],float(amount))] if re.fullmatch(r'\d+(?:\.\d+)?',amount) else []
   if amount=='39800 (low cost) / 44800 (high cost)':

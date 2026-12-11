@@ -1,3 +1,6 @@
+// Shuffle once per page visit; filtering and sorting remain stable until reload.
+const randomIndices = [...indices];
+for(let i=randomIndices.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[randomIndices[i],randomIndices[j]]=[randomIndices[j],randomIndices[i]];}
 const counts = new Map();
 for (const row of rows) counts.set(row[1],(counts.get(row[1]) || 0)+1);
 const selects = fieldDefinitions.map((field,index)=>{
@@ -101,7 +104,7 @@ function card(item,index){
 function render(){
   const words=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const budget=Number($('budget').value)||0;
-  visible=indices.filter(item=>words.every(word=>item.search.includes(word)) &&
+  visible=randomIndices.filter(item=>words.every(word=>item.search.includes(word)) &&
     selects.every((select,i)=>!select.value||item.values[i].includes(select.value)) &&
     (!budget||(item.row[5]>0 && item.row[5]<=budget)) &&
     (!$('saved').checked||saved.has(item.key)));
@@ -151,6 +154,7 @@ function uniLink(university,label){
 }
 const files=new Map(downloads);
 for(const name of partners){
+  if(!counts.has(name)) continue;
   const box=document.createElement('div');box.className='coverage-item';
   const link=uniLink(name,name);
   const detail=document.createElement('div');detail.className='directory-meta';
