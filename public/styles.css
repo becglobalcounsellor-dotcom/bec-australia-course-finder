@@ -202,3 +202,21 @@ footer a { display:block;margin-bottom:.4rem; }
   .assistant-shortcut::before {content:'';position:absolute;inset:0;border:2px solid #94c66e;border-radius:inherit;pointer-events:none;animation:bec-ring 3s ease-out infinite}
   .coverage-item:hover {transform:translateY(-8px);box-shadow:0 18px 36px #193f2324}
 }
+
+/* Keep navigation tools available as visitors browse the catalogue. */
+@media (min-width: 45.001rem) {
+  .filters { position:sticky; top:1rem; max-height:calc(100vh - 2rem); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+}
+.floating-actions { position:fixed; z-index:20; right:1.2rem; bottom:1.2rem; display:flex; flex-direction:column; align-items:flex-end; gap:.6rem; }
+.floating-actions .assistant-shortcut { position:relative; inset:auto; display:flex; align-items:center; gap:.45rem; cursor:default; opacity:1; }
+.floating-actions .coming-soon { font-size:.7rem; line-height:1; padding:.32rem .46rem; border-radius:1rem; background:#d9ed8d; color:#103e32; white-space:nowrap; }
+.back-to-top { display:inline-flex; align-items:center; gap:.4rem; padding:.65rem .9rem; color:#103e32; background:white; border:1px solid #aacdb8; border-radius:2rem; text-decoration:none; font-weight:700; box-shadow:0 5px 18px #163a2b36; }
+.back-to-top:hover { color:#103e32; background:#ecf6e9; text-decoration:none; }
+@media(max-width:45rem) {
+  .mobile-filters { position:fixed; z-index:21; left:.8rem; bottom:.8rem; padding:.75rem 1rem; border:1px solid #aacdb8; border-radius:2rem; background:#14533f; color:white; font-weight:700; box-shadow:0 5px 18px #163a2b55; }
+  .filters.open { position:fixed; z-index:20; left:.8rem; bottom:4.3rem; width:min(23rem,calc(100vw - 1.6rem)); max-height:calc(100dvh - 5.4rem); overflow-y:auto; overscroll-behavior:contain; box-shadow:0 12px 36px #102e2555; }
+  .floating-actions { right:.8rem; bottom:.8rem; }
+  .floating-actions .assistant-shortcut { padding:.65rem .8rem; font-size:.85rem; }
+  .back-to-top { padding:.6rem .8rem; font-size:.85rem; }
+}
+@media(max-width:23rem) { .floating-actions .assistant-shortcut { font-size:.75rem; } .mobile-filters { font-size:.85rem; } }
