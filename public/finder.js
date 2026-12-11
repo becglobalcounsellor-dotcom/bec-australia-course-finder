@@ -87,19 +87,51 @@ function compare(left,right){
   return 0;
 }
 function detail(label,value){return '<div><dt>'+esc(label)+'</dt><dd>'+esc(value || 'Not found')+'</dd></div>';}
+// Compact presentation only: retain the source values for search, exports and links.
+function compactEnglish(value){
+  const text=String(value||'');
+  const parts=text.split(/\s*;\s*/);
+  if(parts.length!==5) return value;
+  const scores=new Map();
+  for(const part of parts){
+    const match=part.match(/^IELTS\s+(Overall|Reading|Listening|Speaking|Writing)\s*:?\s*(\d(?:\.\d)?)$/i);
+    if(!match) return value;
+    scores.set(match[1].toLowerCase(),match[2]);
+  }
+  if(scores.size!==5 || new Set(scores.values()).size!==1) return value;
+  return 'IELTS: '+scores.get('overall')+' overall and in each band';
+}
+function displayCourseName(name){
+  const text=String(name||'');
+  if(/^Master of Philosophy\s*\(/i.test(text) && (text.match(/,/g)||[]).length>=3)
+    return 'Master of Philosophy (Specialisations)';
+  return text.replace(/\s+specialis(?:ing|ing|zing)\s+in\s+(.+)$/i,' ($1)');
+}
+function specialisationDetails(value){
+  const text=String(value||'').trim();
+  if(!text) return '';
+  const list=text.split(/\s*·\s*/).filter(Boolean);
+  if(list.length<=2) return detail('Specialisations',text);
+  return '<div><dt>Specialisations</dt><dd><details class="campus-list"><summary>'+esc(list.slice(0,2).join(' · '))+' &amp; more</summary><span>'+esc(text)+'</span></details></dd></div>';
+}
+function philosophyDetails(name){
+  const match=String(name||'').match(/^Master of Philosophy\s*\((.+)\)$/i);
+  if(!match || (match[1].match(/,/g)||[]).length<3) return '';
+  return '<div><dt>Specialisations</dt><dd><details class="campus-list"><summary>View specialisations</summary><span>'+esc(match[1])+'</span></details></dd></div>';
+}
 function card(item,index){
   const r=item.row, loc=item.values[2][0], marked=item.members.some(member=>saved.has(member.key));
   const fee=r[5]?'AUD '+amounts.format(r[5])+(r[6]?' / '+r[6]:''):'Not found';
   const source='<a href="'+esc(r[10])+'" target="_blank" rel="noopener noreferrer">'+sourceLabel(r[10])+'</a>';
   const feeSource=r[11] && r[11]!==r[10] && r[5]?'<a href="'+esc(r[11])+'" target="_blank" rel="noopener noreferrer">Fee source</a>':'';
-  const titleLink='<a href="'+esc(r[10])+'" target="_blank" rel="noopener noreferrer">'+esc(r[0])+'</a>';
+  const titleLink='<a href="'+esc(r[10])+'" target="_blank" rel="noopener noreferrer">'+esc(displayCourseName(r[0]))+'</a>';
   const mark='<button class="bookmark" type="button" data-save="'+index+'" aria-pressed="'+marked+'" aria-label="'+esc((marked?'Remove from shortlist: ':'Shortlist: ')+r[0]+' at '+r[3])+'">'+(marked?'★':'☆')+'</button>';
   const requirement=courseRequirement(r);
   const states=[...new Set(item.members.map(member=>member.row[2]))].join(' / ');
   const tags=[states,loc,...item.values[5].slice(0,1)].map(x=>'<span class="tag'+(x==='Regional'?' regional':'')+'">'+esc(x)+'</span>').join('')+(requirement?'<span class="tag special-requirements">● Special requirements</span>':'');
   return '<article class="card"><div class="card-top"><span>'+esc(r[1])+'</span>'+mark+'</div><h3>'+titleLink+'</h3><div class="tags">'+tags+'</div><dl>'+
-    campusDetails(item)+detail('Intake',r[4])+detail('Duration',r[8])+detail('Tuition',fee)+detail('English requirement',r[7])+detail('CRICOS',r[9])+
-    (speciality(r)?detail('Specialisations',speciality(r)):'')+'</dl>'+(requirement?'<div class="requirement-note"><strong>Additional entry requirements</strong><p>'+esc(requirement.requirement)+'</p><a href="'+esc(requirement.source_url)+'" target="_blank" rel="noopener noreferrer">Check university requirements</a><small>'+esc(requirement.note)+'</small></div>':'<p class="requirement-unreviewed">Additional requirements: not yet reviewed. Check the university course page.</p>')+'<div class="card-bottom">'+source+feeSource+'<button type="button" class="copy-url" data-copy="'+index+'">Copy '+(sourceLabel(r[10]).includes('PDF')?'guide':'course')+' link</button></div></article>';
+    campusDetails(item)+detail('Intake',r[4])+detail('Duration',r[8])+detail('Tuition',fee)+detail('English requirement',compactEnglish(r[7]))+detail('CRICOS',r[9])+
+    (philosophyDetails(r[0]) || specialisationDetails(speciality(r)))+'</dl>'+(requirement?'<div class="requirement-note"><strong>Additional entry requirements</strong><p>'+esc(requirement.requirement)+'</p><a href="'+esc(requirement.source_url)+'" target="_blank" rel="noopener noreferrer">Check university requirements</a><small>'+esc(requirement.note)+'</small></div>':'<p class="requirement-unreviewed">Additional requirements: not yet reviewed. Check the university course page.</p>')+'<div class="card-bottom">'+source+feeSource+'<button type="button" class="copy-url" data-copy="'+index+'">Copy '+(sourceLabel(r[10]).includes('PDF')?'guide':'course')+' link</button></div></article>';
 }
 function render(){
   const words=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
