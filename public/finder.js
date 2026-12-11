@@ -171,6 +171,21 @@ function suggestSpelling(words){
   if(!changed || !indices.some(item=>corrected.every(word=>item.search.includes(word))))return null;
   return corrected.join(' ');
 }
+const spellingMessages=[
+  ['🤨','Excuse me... are you sure that spelling is right?'],
+  ['🧐','That word looks like it took a wrong turn.'],
+  ['😄','Did your keyboard get a little too creative?'],
+  ['🤔','Hmm... that spelling needs a little study break.'],
+  ['😜','Looks like a few letters skipped class!'],
+  ['😎','Almost there! Your keyboard just improvised a little.'],
+  ['🙃','Those letters seem to be having their own adventure.'],
+  ['👀','We spotted a tiny spelling plot twist!']
+];
+function spellingMessage(query){
+  let hash=0;
+  for(const char of query.toLowerCase()) hash=(Math.imul(hash,31)+char.charCodeAt(0))>>>0;
+  return spellingMessages[hash%spellingMessages.length];
+}
 function render(){
   const words=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const budget=Number($('budget').value)||0;
@@ -194,9 +209,10 @@ function render(){
   if ($('saved').checked) addChip('Shortlist',()=>{$('saved').checked=false;});
   $('chips').hidden=!$('chips').childElementCount;
   const suggestion=visibleGroups.length?null:suggestSpelling(words);
+  const [spellingEmoji,spellingLine]=spellingMessage(words.join(' '));
   const emptyMessage=suggestion
-    ? '<div class="empty"><span aria-hidden="true" style="font-size:2.5rem">🤨</span><h3>Excuse me... are you sure that spelling is right?</h3><p>Did you mean <strong>'+esc(suggestion)+'</strong>?</p><button id="spelling-correct" type="button">Search for '+esc(suggestion)+'</button> <button id="empty-clear" type="button">Clear filters</button></div>'
-    : '<div class="empty"><span aria-hidden="true" style="font-size:2.5rem">😅</span><h3>Oops! No courses found for what you searched for.</h3><p>Try another search or clear your filters.</p><button id="empty-clear" type="button">Clear filters</button></div>';
+    ? '<div class="empty"><span aria-hidden="true" style="font-size:2.5rem">'+spellingEmoji+'</span><h3>'+esc(spellingLine)+'</h3><p>Did you mean <strong>'+esc(suggestion)+'</strong>?</p><button id="spelling-correct" type="button">Search for '+esc(suggestion)+'</button> <button id="empty-clear" type="button">Clear filters</button></div>'
+    : '<div class="empty"><h3>Oops! No courses found for what you searched for.</h3><p>Try another search or clear your filters.</p><button id="empty-clear" type="button">Clear filters</button></div>';
   $('cards').innerHTML=visibleGroups.slice(0,limit).map(card).join('') || emptyMessage;
   if($('spelling-correct')) $('spelling-correct').onclick=()=>{$('q').value=suggestion;refresh();};
   if($('empty-clear')) $('empty-clear').onclick=()=>{clearFilters();refresh();};
