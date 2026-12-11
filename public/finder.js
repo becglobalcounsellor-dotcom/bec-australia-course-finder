@@ -133,6 +133,44 @@ function card(item,index){
     campusDetails(item)+detail('Intake',r[4])+detail('Duration',r[8])+detail('Tuition',fee)+detail('English requirement',compactEnglish(r[7]))+detail('CRICOS',r[9])+
     (philosophyDetails(r[0]) || specialisationDetails(speciality(r)))+'</dl>'+(requirement?'<div class="requirement-note"><strong>Additional entry requirements</strong><p>'+esc(requirement.requirement)+'</p><a href="'+esc(requirement.source_url)+'" target="_blank" rel="noopener noreferrer">Check university requirements</a><small>'+esc(requirement.note)+'</small></div>':'<p class="requirement-unreviewed">Additional requirements: not yet reviewed. Check the university course page.</p>')+'<div class="card-bottom">'+source+feeSource+'<button type="button" class="copy-url" data-copy="'+index+'">Copy '+(sourceLabel(r[10]).includes('PDF')?'guide':'course')+' link</button></div></article>';
 }
+// Offer a gentle correction only when the typed search has no catalogue matches.
+const spellingWords=new Map();
+for(const item of indices){
+  const text=item.row[0]+' '+speciality(item.row)+' '+item.values[5].join(' ');
+  for(const word of new Set(text.toLowerCase().match(/[a-z]+/g)||[])){
+    if(word.length>=4) spellingWords.set(word,(spellingWords.get(word)||0)+1);
+  }
+}
+function spellingDistance(a,b){
+  const d=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+  for(let i=0;i<=a.length;i++)d[i][0]=i;
+  for(let j=0;j<=b.length;j++)d[0][j]=j;
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[a.length][b.length];
+}
+function suggestSpelling(words){
+  if(!words.length || words.some(w=>! /^[a-z]+$/.test(w)))return null;
+  if(indices.some(item=>words.every(word=>item.search.includes(word))))return null;
+  let changed=false;
+  const corrected=words.map(word=>{
+    if(word.length<4 || spellingWords.has(word) || [...spellingWords.keys()].some(w=>w.startsWith(word)))return word;
+    let best=null, bestDistance=Infinity, bestFrequency=0;
+    const maxDistance=word.length>=8?2:1;
+    for(const [candidate,frequency] of spellingWords){
+      if(Math.abs(candidate.length-word.length)>maxDistance || candidate[0]!==word[0])continue;
+      const distance=spellingDistance(word,candidate);
+      if(distance<=maxDistance && (distance<bestDistance || (distance===bestDistance && frequency>bestFrequency))){
+        best=candidate;bestDistance=distance;bestFrequency=frequency;
+      }
+    }
+    if(best){changed=true;return best;}return word;
+  });
+  if(!changed || !indices.some(item=>corrected.every(word=>item.search.includes(word))))return null;
+  return corrected.join(' ');
+}
 function render(){
   const words=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const budget=Number($('budget').value)||0;
@@ -155,7 +193,12 @@ function render(){
   if (budget) addChip('AUD '+amounts.format(budget),()=>{$('budget').value='';});
   if ($('saved').checked) addChip('Shortlist',()=>{$('saved').checked=false;});
   $('chips').hidden=!$('chips').childElementCount;
-  $('cards').innerHTML=visibleGroups.slice(0,limit).map(card).join('') || '<div class="empty"><h3>No matching courses</h3><p>Try a broader search or clear your filters.</p><button id="empty-clear">Clear filters</button></div>';
+  const suggestion=visibleGroups.length?null:suggestSpelling(words);
+  const emptyMessage=suggestion
+    ? '<div class="empty"><span aria-hidden="true" style="font-size:2.5rem">🤨</span><h3>Excuse me... are you sure that spelling is right?</h3><p>Did you mean <strong>'+esc(suggestion)+'</strong>?</p><button id="spelling-correct" type="button">Search for '+esc(suggestion)+'</button> <button id="empty-clear" type="button">Clear filters</button></div>'
+    : '<div class="empty"><span aria-hidden="true" style="font-size:2.5rem">😅</span><h3>Oops! No courses found for what you searched for.</h3><p>Try another search or clear your filters.</p><button id="empty-clear" type="button">Clear filters</button></div>';
+  $('cards').innerHTML=visibleGroups.slice(0,limit).map(card).join('') || emptyMessage;
+  if($('spelling-correct')) $('spelling-correct').onclick=()=>{$('q').value=suggestion;refresh();};
   if($('empty-clear')) $('empty-clear').onclick=()=>{clearFilters();refresh();};
   $('more').hidden=visibleGroups.length<=limit;
   $('export').disabled=!visible.length;
