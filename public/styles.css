@@ -127,3 +127,16 @@ footer a { display:block;margin-bottom:.4rem; }
 .assistant-page { min-height:65vh; padding-top:2rem; padding-bottom:4rem; }
 .back-to-search { display:inline-block; margin-bottom:.2rem; font-weight:650; }
 .assistant-note { color:var(--muted); margin-top:1rem; max-width:48rem; }
+
+/* Gentle motion for navigation and course discovery. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  @keyframes bec-arrive { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .hero-inner, .search-panel, .assistant-page .course-assistant { animation: bec-arrive 480ms ease-out both; }
+  .search-panel { animation-delay: 80ms; }
+  .card, .coverage-item { transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease; }
+  .card:hover, .coverage-item:hover { transform: translateY(-3px); border-color: #9bbba6; box-shadow: 0 8px 22px #193f2318; }
+  button, .assistant-shortcut, nav a, .official-resources a { transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
+  input, select { transition: border-color 160ms ease, box-shadow 160ms ease; }
+  input:focus-visible, select:focus-visible { box-shadow: 0 0 0 3px #8abf9b66; }
+}
