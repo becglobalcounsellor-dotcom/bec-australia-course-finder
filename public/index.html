@@ -15,9 +15,9 @@
   <link rel="stylesheet" href="styles.css">
   <style>
     .hero { position: relative; isolation: isolate; overflow: hidden; }
-    .hero-watermark { position: absolute; left: 52%; top: 48%; width: clamp(19rem, 35vw, 34rem); height: auto; transform: translate(-50%, -50%); clip-path: circle(36.7% at 50% 50%); opacity: .13; pointer-events: none; z-index: 0; }
+    .hero-watermark { position: absolute; right: -4rem; top: 50%; width: clamp(22rem, 35vw, 34rem); height: auto; transform: translateY(-50%); clip-path: circle(36.7% at 50% 50%); filter: grayscale(1) brightness(.75) contrast(1000%); mix-blend-mode: screen; opacity: .14; pointer-events: none; z-index: 0; }
     .hero-inner { position: relative; z-index: 1; }
-    @media (max-width: 45rem) { .hero-watermark { left: 72%; top: 28%; width: 23rem; opacity: .10; } }
+    @media (max-width: 45rem) { .hero-watermark { right: -8rem; top: 28%; width: 23rem; opacity: .10; } }
   </style>
   <script defer src="catalogue.js"></script>
   <script defer src="catalogue-core.js"></script>
