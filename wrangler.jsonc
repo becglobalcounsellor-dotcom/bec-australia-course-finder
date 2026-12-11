@@ -5,6 +5,7 @@
   "vars": {
     "COURSE_ADMIN_EMAIL": "counsellor@becgpl.com"
   },
+  "ai": { "binding": "AI" },
   "d1_databases": [
     {
       "binding": "DB",
