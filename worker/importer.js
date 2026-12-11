@@ -12,7 +12,8 @@ async function analyse(value,knownDomains,names){
  for(;;){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>5000000){await reader.cancel();throw Error('Course page exceeds the import limit.');}raw+=decoder.decode(value,{stream:true});}
  raw+=decoder.decode();
  const clean=s=>s.replace(/<[^>]+>/g,' ').replace(/&amp;/gi,'&').replace(/&nbsp;|&#160;/gi,' ').replace(/\s+/g,' ').trim();
- const title=clean(raw.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]||'');
+ const headings=[...raw.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(match=>clean(match[1]));
+ const title=headings.find(value=>/^(?:international\s+)?(?:bachelor|master)\b/i.test(value))||'';
  const lines=raw.replace(/<(script|style|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<\/(?:div|p|li|dt|dd|td|th|h[1-6])>|<br\s*\/?>/gi,'\n').split('\n').map(clean).filter(Boolean);
  function labelled(pattern){for(let i=0;i<lines.length;i++){const m=lines[i].match(pattern);if(m){const answer=m[1]?.trim()||lines[i+1]||'';if(answer.length<=240)return answer;}}return '';}
  const duration=labelled(/^(?:full.time duration|duration)\s*[:–-]?\s*(.*)$/i);
@@ -20,7 +21,7 @@ async function analyse(value,knownDomains,names){
  const fee=feeLine.match(/\$\s*([\d,]+(?:\.\d+)?)/)?.[1]?.replaceAll(',','')||'';
  const period=/per year|annual/i.test(feeLine)?'year':/per semester/i.test(feeLine)?'semester':/first year/i.test(feeLine)?'first year':'';
  const code=labelled(/^CRICOS\s*(?:course\s*)?(?:code)?\s*:?\s*(.*)$/i).match(/\b\d{6}[A-Z]\b/i)?.[0]||'';
- return [title,names[index],'',labelled(/^(?:campus|campuses|location)\s*:?\s*(.*)$/i),labelled(/^(?:intakes?|start dates?)\s*:?\s*(.*)$/i),fee,period,labelled(/^English (?:language |entry )?requirements?\s*:?\s*(.*)$/i),duration,code,url,fee?url:''];
+ return [title,names[index],'','',labelled(/^(?:intakes?|start dates?)\s*:?\s*(.*)$/i),fee,period,labelled(/^English (?:language |entry )?requirements?\s*:?\s*(.*)$/i),duration,code,url,fee?url:''];
 }
 function validate(row,knownDomains,names){
  if(!Array.isArray(row)||row.length!==12||row.some(v=>typeof v!=='string'||v.length>1800))throw Error('Invalid course fields.');
