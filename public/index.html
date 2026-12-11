@@ -13,6 +13,12 @@
   <meta property="og:image" content="https://australia-course-finder.solidbluff1.chatgpt.site/assets/bec-logo.jpg">
   <link rel="icon" type="image/jpeg" href="assets/bec-logo.jpg">
   <link rel="stylesheet" href="styles.css">
+  <style>
+    .hero { position: relative; isolation: isolate; overflow: hidden; }
+    .hero-watermark { position: absolute; left: 52%; top: 48%; width: clamp(19rem, 35vw, 34rem); height: auto; transform: translate(-50%, -50%); clip-path: circle(36.7% at 50% 50%); opacity: .13; pointer-events: none; z-index: 0; }
+    .hero-inner { position: relative; z-index: 1; }
+    @media (max-width: 45rem) { .hero-watermark { left: 72%; top: 28%; width: 23rem; opacity: .10; } }
+  </style>
   <script defer src="catalogue.js"></script>
   <script defer src="catalogue-core.js"></script>
   <script defer src="requirements.js"></script>
@@ -25,7 +31,7 @@
     <nav aria-label="Main navigation"><a href="#finder">Course search</a><a href="/assistant.html">Course assistant</a><a href="#coverage">Universities</a><a class="contact" href="https://www.becgpl.com/contact">Contact BEC</a></nav>
   </div></header>
   <main>
-    <section class="hero"><div class="shell hero-inner">
+    <section class="hero"><img class="hero-watermark" src="assets/bec-logo.jpg" alt="" aria-hidden="true"><div class="shell hero-inner">
       <div><p class="kicker">International students · 2027</p><h1>Australian<br>course finder</h1><p class="intro">Find a Bachelor’s or Master’s degree of at least two years. Compare campuses, intakes and tuition across <strong id="hero-unis">17</strong> Australian universities.</p></div>
       <section class="official-resources" aria-labelledby="resources-title">
         <h2 id="resources-title">Official updates and resources</h2>
