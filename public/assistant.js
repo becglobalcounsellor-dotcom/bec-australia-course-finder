@@ -1,38 +1,40 @@
-const chatStates={NT:'Northern Territory',VIC:'Victoria',WA:'Western Australia',QLD:'Queensland',NSW:'New South Wales',TAS:'Tasmania',SA:'South Australia',ACT:'Australian Capital Territory'};
-const chatShortNames=['Adelaide University','CDU','CSU','Curtin','Deakin','Federation','JCU','Murdoch','QUT','SCU','Swinburne','Notre Dame','UQ','UWA','UC','UTAS','UOW','VU','WSU'];
-const chatAbbreviations=new Map(partners.map((name,index)=>[name,chatShortNames[index]||name]));
-let chatMessages=[];
-const history=$('conversation'),form=$('ask-form'),input=$('ask');
-function bubble(text,kind){const p=document.createElement('p');p.className='chat-message chat-'+kind;p.textContent=text;history.append(p);return p;}
-function searchCourses(intent){
- const subject=intent.subject.toLowerCase().trim();
- const expansions={construction:/architect|civil|construction|building|urban|planning|property|quantity survey|surveying|infrastructure|bim|built environment/i,'information technology':/information technolog|comput|software|cyber|information system/i};
- const pattern=expansions[subject];const terms=subject.split(/[^a-z0-9]+/).filter(x=>x.length>1&&!['of','and','the','in','course','courses'].includes(x));
- const uni=intent.university.toLowerCase().trim();const grouped=new Map();
+const stateNames={NT:'Northern Territory',VIC:'Victoria',WA:'Western Australia',QLD:'Queensland',NSW:'New South Wales',TAS:'Tasmania',SA:'South Australia',ACT:'Australian Capital Territory'};
+const shortNames=['Adelaide University','CDU','CSU','Curtin','Deakin','Federation','JCU','Murdoch','QUT','SCU','Swinburne','Notre Dame','UQ','UWA','UC','UTAS','UOW','VU','WSU'];
+const abbreviations=new Map(partners.map((name,index)=>[name,shortNames[index]]));
+function interpret(question){
+ let query=question.toLowerCase();
+ const universities=[],states=[];
+ function consume(term){const pattern=new RegExp('\\b'+term+'\\b','ig');if(!pattern.test(query))return false;query=query.replace(pattern,' ');return true;}
+ for(const [name,abbr] of abbreviations)if(consume(name)||consume(abbr))universities.push(name);
+ for(const [abbr,name] of Object.entries(stateNames))if(consume(abbr)||consume(name))states.push(abbr);
+ const level=/\bmaster/i.test(query)?'Master':/\bbachelor/i.test(query)?'Bachelor':'';
+ const words=query.replace(/['’]s\b/g,'').split(/[^a-z0-9]+/).filter(w=>w&&!/^(i|we|me|any|are|there|do|you|have|which|what|is|a|an|the|all|can|would|like|need|want|please|find|give|show|courses?|programs?|degrees?|links?|studies|to|study|of|for|at|and|or|in|from|masters?|bachelors?)$/.test(w));
+ return {states,universities,level,words};
+}
+function answerQuestion(question){
+ const {states,universities,level,words}=interpret(question);
+ const grouped=new Map(states.map(s=>[s,new Map()]));
  for(const {row:r,values} of indices){
-  if(intent.states.length&&!intent.states.includes(r[2])||intent.level&&degree(r)!==intent.level)continue;
-  if(uni&&!r[1].toLowerCase().includes(uni)&&!(chatAbbreviations.get(r[1])||'').toLowerCase().includes(uni))continue;
-  const hay=[r[0],speciality(r),...values[5]].join(' ').toLowerCase();
-  if(pattern?!pattern.test(hay):!terms.every(t=>hay.includes(t)))continue;
-  const key=[r[1],r[0],r[10]].join('|');if(!grouped.has(key))grouped.set(key,r);
+  if(states.length&&!states.includes(r[2])||universities.length&&!universities.includes(r[1])||level&&level!==degree(r))continue;
+  const haystack=[r[0],speciality(r),...values[5]].join(' ').toLowerCase();
+  if(!words.every(w=>haystack.includes(w)))continue;
+  if(!grouped.has(r[2]))grouped.set(r[2],new Map());
+  grouped.get(r[2]).set([r[1],r[0],r[10]].join('|'),r);
  }
- return [...grouped.values()];
+ return grouped;
 }
-function renderResults(intent){
- if(!intent.subject&&!intent.university&&!intent.states.length&&!intent.level)return;
- const matches=searchCourses(intent), section=document.createElement('div');section.className='chat-results';
- const heading=document.createElement('p');heading.textContent=matches.length?`${matches.length} matching course links in the catalogue${matches.length>40?' (showing the first 40)':''}:`:'No matching courses found in the current catalogue. Try another subject or location.';section.append(heading);
- const list=document.createElement('ul');
- for(const r of matches.slice(0,40)){try{const url=new URL(r[10]);if(url.protocol!=='https:')continue;const li=document.createElement('li'),link=document.createElement('a');li.append(`${chatAbbreviations.get(r[1])||r[1]} – ${r[0]} (${chatStates[r[2]]||r[2]})`,document.createElement('br'));link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='University course page';li.append(link);list.append(li);}catch{}}
- section.append(list);history.append(section);
-}
-form.addEventListener('submit',async event=>{
- event.preventDefault();const q=input.value.trim();if(!q)return;input.value='';bubble(q,'user');const button=form.querySelector('button');button.disabled=true;const pending=bubble('Thinking…','assistant');
- chatMessages.push({role:'user',content:q});chatMessages=chatMessages.slice(-9);
- try{const response=await fetch('/api/course-assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chatMessages})});const data=await response.json();if(!response.ok)throw Error(data.error||'The assistant is unavailable.');
- const context=JSON.stringify({subject:data.subject,states:data.states,level:data.level,university:data.university});
- chatMessages.push({role:'assistant',content:context});pending.textContent=data.reply||'Here are the closest matches from the catalogue.';renderResults(data);
- }catch(err){pending.textContent=err.message||'The assistant is temporarily unavailable. Please use course search.';chatMessages.pop();}
- finally{button.disabled=false;input.focus();history.scrollTop=history.scrollHeight;}
+if ($('ask-form')) $('ask-form').onsubmit=event=>{
+ event.preventDefault();const answer=$('answer');answer.replaceChildren();
+ for(const [state,matches] of answerQuestion($('ask').value)){
+ const h=document.createElement('h3');h.textContent=(stateNames[state]||state)+' · '+matches.size;answer.append(h);
+ if(!matches.size){answer.append('No matches in the catalogue.');continue;}
+ const list=document.createElement('ul');answer.append(list);
+ for(const r of matches.values()){const li=document.createElement('li'),link=document.createElement('a');link.href=r[10];link.target='_blank';link.rel='noopener noreferrer';link.textContent=r[10];li.append((abbreviations.get(r[1])||r[1])+'- '+r[0],document.createElement('br'));if(sourceLabel(r[10]).includes('PDF'))li.append('University guide · ');li.append(link);list.append(li);}
+ }
+ if(!answer.childElementCount)answer.textContent='No matching courses in the catalogue. Try another subject or state.';
+};
+if ($('cards')) $('cards').addEventListener('click',async event=>{
+ const button=event.target.closest('[data-copy]');if(!button)return;
+ const url=visible[Number(button.dataset.copy)].row[10];
+ try{await navigator.clipboard.writeText(url);button.textContent='Link copied';}catch{window.prompt('Copy the university link',url);}
 });
-$('clear-chat').addEventListener('click',()=>{chatMessages=[];history.replaceChildren();bubble('Hello! What would you like to study?','assistant');input.focus();});
