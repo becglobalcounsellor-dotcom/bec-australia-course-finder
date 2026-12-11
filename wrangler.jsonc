@@ -2,6 +2,14 @@
   "name": "bec-course-finder",
   "main": "dist/server/index.js",
   "compatibility_date": "2026-12-01",
-  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "bec-course-finder" }],
-  "vars": { "COURSE_ADMIN_EMAIL": "counsellor@becgpl.com" }
+  "vars": {
+    "COURSE_ADMIN_EMAIL": "counsellor@becgpl.com"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bec-course-finder-free",
+      "database_id": "ba56bd54-c90d-4d35-b121-63cd1a24c2b1"
+    }
+  ]
 }

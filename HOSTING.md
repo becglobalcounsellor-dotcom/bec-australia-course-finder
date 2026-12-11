@@ -1,15 +1,15 @@
-# BEC course finder deployment
+# BEC course finder
 
-The software source is licensed under MIT. University source pages, course data and BEC branding have their own rights and are not granted under the software licence.
+The application code is MIT licensed. BEC branding and university materials retain their respective rights.
 
-## Independent hosting
+The production Worker uses the Cloudflare Workers Free plan and a D1 database. Set up an Access application for the `/admin/*` path with a policy allowing only the administrator email. Configure an email one-time PIN provider and set `COURSE_ADMIN_EMAIL` accordingly.
 
-The project supports Cloudflare Workers with R2. The Cloudflare account must belong to BEC Global. Configure a Cloudflare Access self-hosted application for the Worker hostname and /admin/*, with an access policy that allows only counsellor@becgpl.com. The Worker checks the Access-authenticated identity using ctx.access. Do not add static asset bindings or route the Worker through service bindings for admin requests, as those do not propagate the Access identity context. Keep all administrative requests on the Access-protected hostname.
+The D1 database must contain this table before deployment:
 
-Create an R2 bucket named bec-course-finder, or change the bucket name in wrangler.jsonc. The catalogue additions and university registrations live in this bucket. Data in the ChatGPT Site's bucket does not automatically move to this bucket. Export or migrate the records before changing the public address.
+```sql
+CREATE TABLE IF NOT EXISTS catalogue_records (key TEXT PRIMARY KEY, content TEXT NOT NULL, revision INTEGER NOT NULL);
+```
 
-Run python3 scripts/build.py --cloudflare, then deploy wrangler.jsonc using Cloudflare Wrangler. Configure the Access application before sharing the new URL. Test anonymous denial, authorized sign-in, adding a test university and course, and public visibility before using it. The existing ChatGPT Sites deployment uses a different identity layer; deploy it with python3 scripts/build.py without the Cloudflare flag.
+Run `python3 scripts/build.py --cloudflare` and deploy using `npx wrangler deploy`. Configure a D1 binding named DB in wrangler.jsonc. Additions from the administrator dashboard are stored in D1. The included catalogue is packaged in the application. The Workers Free and D1 Free plans apply hard limits; requests or database operations can fail until quotas reset. Verify the Cloudflare account remains on free plans and check Cloudflare's current limits.
 
-Users can search without logging in. Administrators register official *.edu.au university domains and review 2027 international course details before saving. Existing compiled course rows are updated through the source catalogue. New courses added through the admin page can be edited and removed in that page. New campus classifications are shown as unclassified until added to the verified campus mapping.
-
-Cloudflare may impose usage limits, billing requirements or charges. Deployment requires access to a Cloudflare account and its Access and R2 services.
+For the older ChatGPT Sites build, run `python3 scripts/build.py` and provide its configured R2 binding. Data in different hosting environments does not automatically synchronize.

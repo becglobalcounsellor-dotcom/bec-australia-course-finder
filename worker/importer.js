@@ -43,7 +43,23 @@ async function writeConditionally(bucket,key,value,etag){
 }
 async function readImports(bucket){const obj=await bucket.get(recordKey);return {rows:obj?await obj.json():[],etag:obj?.etag};}
 const identity=r=>[r[0],r[1],r[3],r[9],r[5],r[10]].map(v=>String(v).toLowerCase()).join('|');
+function d1Storage(db){
+ return {
+  async get(key){
+   const row=await db.prepare('SELECT content, revision FROM catalogue_records WHERE key = ?').bind(key).first();
+   return row ? {etag:String(row.revision),json:async()=>JSON.parse(row.content)} : null;
+  },
+  async put(key,body,options){
+   const expected=options.onlyIf.etagMatches;
+   const result=expected
+    ? await db.prepare('UPDATE catalogue_records SET content = ?, revision = revision + 1 WHERE key = ? AND revision = ?').bind(body,key,Number(expected)).run()
+    : await db.prepare('INSERT OR IGNORE INTO catalogue_records (key, content, revision) VALUES (?, ?, 1)').bind(key,body).run();
+   return result.meta.changes ? {written:true} : null;
+  }
+ };
+}
 export default {async fetch(req,env){
+ const bucket=env.DB ? d1Storage(env.DB) : env.BUCKET;
  const path=new URL(req.url).pathname;
  if(path==='/admin/import'||path.startsWith('/admin/')){
  const email=req.headers.get('oai-authenticated-user-email');
@@ -51,13 +67,13 @@ export default {async fetch(req,env){
  if(!email||!env.COURSE_ADMIN_EMAIL||email.toLowerCase()!==env.COURSE_ADMIN_EMAIL.toLowerCase())return new Response('Administrator access required.',{status:403});
  if(path==='/admin/import'&&req.method==='GET')return asset('/admin.html',{'Cache-Control':'no-store'});
  if(path==='/admin/data'&&req.method==='GET'){
-   const [courses,extra]=await Promise.all([readImports(env.BUCKET),readUniversities(env.BUCKET)]);
+   const [courses,extra]=await Promise.all([readImports(bucket),readUniversities(bucket)]);
    return Response.json({courses:courses.rows,universities:extra.items},{headers:{'Cache-Control':'no-store'}});
  }
  if(req.method!=='POST'||req.headers.get('origin')!==new URL(req.url).origin||!req.headers.get('content-type')?.startsWith('application/json'))return new Response('Invalid request',{status:403});
  try{
  const payload=await req.json();
- const extra=await readUniversities(env.BUCKET);
+ const extra=await readUniversities(bucket);
  const knownDomains=[...domains,...extra.items.map(item=>item.domain)];
  const names=[...universities,...extra.items.map(item=>item.name)];
  if(path==='/admin/university'){
@@ -65,30 +81,30 @@ export default {async fetch(req,env){
    if(!name||name.length>150||!/^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\.edu\.au$/.test(domain))throw Error('Enter a university name and its official domain, such as example.edu.au.');
    if(knownDomains.includes(domain)||names.some(item=>item.toLowerCase()===name.toLowerCase()))throw Error('This university or domain already exists.');
    if(payload.verified!==true)throw Error('Confirm that this is the official university domain.');
-   await writeConditionally(env.BUCKET,universityKey,[...extra.items,{name,domain}],extra.etag);
+   await writeConditionally(bucket,universityKey,[...extra.items,{name,domain}],extra.etag);
    return Response.json({saved:true});
  }
  if(path==='/admin/analyse')return Response.json(await analyse(payload.url,knownDomains,names));
  if(path==='/admin/save'){
  if(payload.verified!==true)throw Error('Verify the international 2027 offering first.');
- const row=validate(payload.row,knownDomains,names),stored=await readImports(env.BUCKET);
+ const row=validate(payload.row,knownDomains,names),stored=await readImports(bucket);
  if(payload.originalKey&&!stored.rows.some(r=>identity(r)===payload.originalKey))throw Error('The original course was not found. Reload the page.');
  const remaining=payload.originalKey?stored.rows.filter(r=>identity(r)!==payload.originalKey):stored.rows;
  if(baseKeys.includes(identity(row))||remaining.some(r=>identity(r)===identity(row)))throw Error('This listing already exists.');
- await writeConditionally(env.BUCKET,recordKey,[...remaining,row],stored.etag);
+ await writeConditionally(bucket,recordKey,[...remaining,row],stored.etag);
  return Response.json({saved:true});
  }
  if(path==='/admin/remove'){
-   const stored=await readImports(env.BUCKET);
+   const stored=await readImports(bucket);
    const row=stored.rows.find(item=>identity(item)===payload.key);
    if(!row)throw Error('The imported course was not found. Reload the page.');
-   await writeConditionally(env.BUCKET,recordKey,stored.rows.filter(item=>identity(item)!==payload.key),stored.etag);
+   await writeConditionally(bucket,recordKey,stored.rows.filter(item=>identity(item)!==payload.key),stored.etag);
    return Response.json({saved:true});
  }
  }catch(err){return Response.json({error:err.message},{status:400});}
  }
  if(path==='/catalogue.js'){
- const [stored,extra]=await Promise.all([readImports(env.BUCKET),readUniversities(env.BUCKET)]);
+ const [stored,extra]=await Promise.all([readImports(bucket),readUniversities(bucket)]);
  return new Response(assets[path][1]+'\nfor(const u of '+JSON.stringify(extra.items)+')partners.push(u.name);\nfor(const r of '+JSON.stringify(stored.rows)+')rows.push(r);',{headers:{'Content-Type':'application/javascript','Cache-Control':'no-store'}});
  }
  if(path==='/admin.html')return new Response('Not found',{status:404});
