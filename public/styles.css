@@ -140,3 +140,37 @@ footer a { display:block;margin-bottom:.4rem; }
   input, select { transition: border-color 160ms ease, box-shadow 160ms ease; }
   input:focus-visible, select:focus-visible { box-shadow: 0 0 0 3px #8abf9b66; }
 }
+
+/* Animated visual layers and lively, accessible interactions. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes bec-glow-drift {
+    0%, 100% { transform: translate3d(-8%, -5%, 0) scale(1); opacity: .65; }
+    50% { transform: translate3d(12%, 12%, 0) scale(1.2); opacity: 1; }
+  }
+  @keyframes bec-rise {
+    from { opacity: 0; transform: translate3d(0, 24px, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  @keyframes bec-breathe {
+    0%, 100% { box-shadow: 0 6px 18px #103e3240, 0 0 0 0 #a3d27f60; }
+    50% { box-shadow: 0 10px 25px #103e3255, 0 0 0 9px #a3d27f00; }
+  }
+  .hero { position: relative; isolation: isolate; overflow: hidden; }
+  .hero::before, .hero::after { content: ''; position: absolute; z-index: -1; pointer-events: none; width: 42rem; height: 42rem; border-radius: 50%; filter: blur(12px); animation: bec-glow-drift 11s ease-in-out infinite; }
+  .hero::before { left: -15rem; top: -22rem; background: radial-gradient(circle, #77b87555 0%, #77b87500 68%); }
+  .hero::after { right: -10rem; bottom: -30rem; background: radial-gradient(circle, #d9ed8d44 0%, #d9ed8d00 68%); animation-delay: -5s; }
+  .hero-inner { animation: none; }
+  .hero .kicker, .hero h1, .hero .intro, .official-resources { animation: bec-rise 700ms cubic-bezier(.22, 1, .36, 1) both; }
+  .hero h1 { animation-delay: 100ms; }
+  .hero .intro { animation-delay: 200ms; }
+  .official-resources { animation-delay: 260ms; }
+  .search-panel { animation: bec-rise 750ms 300ms cubic-bezier(.22, 1, .36, 1) both; }
+  .cards .card { animation: bec-rise 550ms cubic-bezier(.22, 1, .36, 1) both; }
+  .cards .card:nth-child(2n) { animation-delay: 70ms; }
+  .cards .card:nth-child(3n) { animation-delay: 130ms; }
+  .cards .card:nth-child(4n) { animation-delay: 190ms; }
+  .card:hover, .coverage-item:hover { transform: translateY(-7px); box-shadow: 0 18px 36px #193f2324; }
+  .quick-search button:hover, .more-button:hover, .ask-line button:hover { transform: translateY(-2px); box-shadow: 0 5px 12px #193f2324; }
+  .quick-search button, .more-button, .ask-line button { transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease; }
+  .assistant-shortcut { animation: bec-breathe 3s ease-in-out infinite; }
+}
