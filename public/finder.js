@@ -73,10 +73,11 @@ function card(item,index){
   const feeSource=r[11] && r[11]!==r[10] && r[5]?'<a href="'+esc(r[11])+'" target="_blank" rel="noopener noreferrer">Fee source</a>':'';
   const titleLink='<a href="'+esc(r[10])+'" target="_blank" rel="noopener noreferrer">'+esc(r[0])+'</a>';
   const mark='<button class="bookmark" type="button" data-save="'+index+'" aria-pressed="'+marked+'" aria-label="'+esc((marked?'Remove from shortlist: ':'Shortlist: ')+r[0]+' at '+r[3])+'">'+(marked?'★':'☆')+'</button>';
-  const tags=[r[2],loc,...item.values[5].slice(0,1)].map(x=>'<span class="tag'+(x==='Regional'?' regional':'')+'">'+esc(x)+'</span>').join('');
+  const requirement=courseRequirement(r);
+  const tags=[r[2],loc,...item.values[5].slice(0,1)].map(x=>'<span class="tag'+(x==='Regional'?' regional':'')+'">'+esc(x)+'</span>').join('')+(requirement?'<span class="tag special-requirements">● Special requirements</span>':'');
   return '<article class="card"><div class="card-top"><span>'+esc(r[1])+'</span>'+mark+'</div><h3>'+titleLink+'</h3><div class="tags">'+tags+'</div><dl>'+
     detail('Campus',r[3])+detail('Intake',r[4])+detail('Duration',r[8])+detail('Tuition',fee)+detail('English requirement',r[7])+detail('CRICOS',r[9])+
-    (speciality(r)?detail('Specialisations',speciality(r)):'')+'</dl><div class="card-bottom">'+source+feeSource+'<button type="button" class="copy-url" data-copy="'+index+'">Copy '+(sourceLabel(r[10]).includes('PDF')?'guide':'course')+' link</button></div></article>';
+    (speciality(r)?detail('Specialisations',speciality(r)):'')+'</dl>'+(requirement?'<div class="requirement-note"><strong>Additional entry requirements</strong><p>'+esc(requirement.requirement)+'</p><a href="'+esc(requirement.source_url)+'" target="_blank" rel="noopener noreferrer">Check university requirements</a><small>'+esc(requirement.note)+'</small></div>':'<p class="requirement-unreviewed">Additional requirements: not yet reviewed. Check the university course page.</p>')+'<div class="card-bottom">'+source+feeSource+'<button type="button" class="copy-url" data-copy="'+index+'">Copy '+(sourceLabel(r[10]).includes('PDF')?'guide':'course')+' link</button></div></article>';
 }
 function render(){
   const words=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -170,7 +171,8 @@ for(const control of [$('q'),$('budget')]) control.addEventListener('input',refr
 window.addEventListener('popstate',()=>{restoreSearch();limit=24;render();});
 $('export').onclick=()=>{
   const heading=['course_name','university','state','campus','intakes','international_tuition_aud','fee_period','english_requirement','duration','cricos_code','level','course_url','fee_source_url'];
-  const data=[heading,...visible.map(({row:r})=>[...r.slice(0,5),r[5]||'Not found',...r.slice(6,10),degree(r),...r.slice(10,12)])];
+  heading.push('additional_requirements','requirements_source_url','requirements_review_note');
+  const data=[heading,...visible.map(({row:r})=>{const req=courseRequirement(r);return [...r.slice(0,5),r[5]||'Not found',...r.slice(6,10),degree(r),...r.slice(10,12),req?.requirement||'Not yet reviewed',req?.source_url||'Not found',req?.note||'Not yet reviewed'];})];
   const csv=data.map(row=>row.map(value=>'"'+String(value||'Not found').replaceAll('"','""')+'"').join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
   const link=document.createElement('a');link.href=url;link.download='BEC_Global_2027_Course_Finder_Results.csv';link.click();

@@ -220,3 +220,9 @@ footer a { display:block;margin-bottom:.4rem; }
   .back-to-top { padding:.6rem .8rem; font-size:.85rem; }
 }
 @media(max-width:23rem) { .floating-actions .assistant-shortcut { font-size:.75rem; } .mobile-filters { font-size:.85rem; } }
+
+.special-requirements { background:#fff0d6; color:#805000; border:1px solid #e7c884; }
+.requirement-note { margin:.2rem 0 .8rem; padding:.8rem; background:#fff8e9; border-left:3px solid #d29625; border-radius:.35rem; font-size:.88rem; line-height:1.45; }
+.requirement-note p { margin:.3rem 0; }
+.requirement-note small { display:block; color:#615a4e; margin-top:.3rem; }
+.requirement-unreviewed { color:#64726a; font-size:.78rem; line-height:1.4; margin:.2rem 0 .8rem; }
