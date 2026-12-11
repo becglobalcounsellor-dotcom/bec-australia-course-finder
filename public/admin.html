@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Course import · BEC Global</title><link rel="stylesheet" href="/styles.css"><main class="shell"><h1>Manage course finder</h1>
+<section><h2>Add a university</h2><p>Register the university and its official website domain before importing its courses.</p>
+<form id="university-form"><label>University name <input id="university-name" required maxlength="150"></label>
+<label>Official university domain <input id="university-domain" required placeholder="university.edu.au"></label>
+<label><input type="checkbox" id="university-verified" required> I verified that this is the university’s official domain.</label>
+<button type="submit">Add university</button></form><p id="uni-status" role="status"></p><p id="university-list"></p></section>
+<section><h2>Import a course</h2><p>Paste the official 2027 international course page. Review each field against that page before publishing one campus or specialisation.</p><form id="lookup"><label>University course link <input type="url" id="url" required></label><button>Analyse page</button></form><p id="status" role="status"></p><form id="review" hidden><div id="fields"></div><label><input type="checkbox" required> I verified the 2027 international offering, campus and shortest full-time duration on the university website.</label><p><button>Publish course</button></p></form></section><section><h2>Manage imported courses</h2><p>Courses added through this page can be edited or removed here.</p><div id="course-list"></div></section><a href="/">Return to course finder</a></main><style>main{padding:2rem 0}label{display:block;margin:1rem 0}input:not([type=checkbox]){display:block;width:min(100%,650px);padding:.65rem}button{padding:.6rem;cursor:pointer}</style><script>
+const labels=['Course name','University','State abbreviation','Campus','Intakes','International tuition (AUD)','Fee period','English requirement','Full-time duration','CRICOS code','Course URL','Fee source URL'];
+const get=id=>document.getElementById(id);
+let originalKey='';
+const keyOf=r=>[r[0],r[1],r[3],r[9],r[5],r[10]].map(v=>String(v).toLowerCase()).join('|');
+async function loadAdmin(){
+ const response=await fetch('/admin/data',{cache:'no-store'});if(!response.ok)return;
+ const data=await response.json();get('university-list').textContent=data.universities.length?'Universities added here: '+data.universities.map(u=>u.name).join(', '):'No additional universities added yet.';
+ const list=get('course-list');list.replaceChildren();
+ for(const row of data.courses){const item=document.createElement('p'),edit=document.createElement('button'),remove=document.createElement('button');
+ item.append(row[1]+' · '+row[0]+' · '+row[3]+' ');
+ edit.type='button';edit.textContent='Edit';edit.onclick=()=>showReview(row,keyOf(row));
+ remove.type='button';remove.textContent='Remove';remove.onclick=async()=>{if(!confirm('Remove this imported course?'))return;try{await post('remove',{key:keyOf(row)});await loadAdmin()}catch(err){get('status').textContent=err.message}};
+ item.append(edit,' ',remove);list.append(item);}
+ if(!data.courses.length)list.textContent='No courses added through this page yet.';
+}
+function showReview(row,key=''){
+ originalKey=key;get('fields').replaceChildren();labels.forEach((name,i)=>{const label=document.createElement('label'),input=document.createElement('input');label.textContent=name;input.value=row[i]||'Not found';input.readOnly=i===1||i===10;label.append(input);get('fields').append(label)});
+ get('review').reset();get('fields').querySelectorAll('input').forEach((el,i)=>el.value=row[i]||'Not found');get('review').hidden=false;get('review').scrollIntoView({behavior:'smooth'});get('status').textContent='Review the extracted details. Leave unavailable optional fields as Not found.';
+}
+get('university-form').onsubmit=async e=>{e.preventDefault();try{await post('university',{name:get('university-name').value,domain:get('university-domain').value,verified:get('university-verified').checked});get('university-form').reset();get('uni-status').textContent='University added. You can now import its courses.';await loadAdmin()}catch(err){get('uni-status').textContent=err.message}};
+async function post(path,data){const response=await fetch('/admin/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw Error(result.error||'Import failed');return result;}
+get('lookup').onsubmit=async e=>{e.preventDefault();get('review').hidden=true;get('status').textContent='Reading the university page…';try{const row=await post('analyse',{url:get('url').value});showReview(row);}catch(err){get('status').textContent=err.message;}};
+get('review').onsubmit=async e=>{e.preventDefault();try{await post('save',{row:Array.from(get('fields').querySelectorAll('input'),el=>el.value),verified:get('review').querySelector('[type=checkbox]').checked,originalKey});get('review').hidden=true;get('status').textContent='Published. The course is available in the finder.';await loadAdmin();}catch(err){get('status').textContent=err.message;}};
+loadAdmin();
+</script></html>

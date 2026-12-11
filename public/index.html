@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Australian Course Finder 2027 | BEC Global</title>
+  <meta name="description" content="Explore Australian degrees for international students. Search 2027 courses by university, campus, intake and tuition, then save a shortlist or download the results.">
+  <meta name="theme-color" content="#113d34">
+  <link rel="canonical" href="https://australia-course-finder.solidbluff1.chatgpt.site/">
+  <meta property="og:title" content="Australian Course Finder 2027 | BEC Global">
+  <meta property="og:description" content="Compare campuses, entry requirements and fees for international students.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://australia-course-finder.solidbluff1.chatgpt.site/assets/bec-logo.jpg">
+  <link rel="icon" type="image/jpeg" href="assets/bec-logo.jpg">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="catalogue.js"></script>
+  <script defer src="catalogue-core.js"></script>
+  <script defer src="finder.js"></script><script defer src="assistant.js"></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#q">Skip to course search</a>
+  <header><div class="shell masthead">
+    <a class="brand" href="https://becgpl.com/" aria-label="Visit the BEC Global website"><img src="assets/bec-logo.jpg" alt="" width="52" height="52"><span>BEC Global<small>International education</small></span></a>
+    <nav aria-label="Main navigation"><a href="#finder">Course search</a><a href="/assistant.html">Course assistant</a><a href="#coverage">Universities</a><a class="contact" href="https://www.becgpl.com/contact">Contact BEC</a></nav>
+  </div></header>
+  <main>
+    <section class="hero"><div class="shell hero-inner">
+      <div><p class="kicker">International students · 2027</p><h1>Australian<br>course finder</h1><p class="intro">Find a Bachelor’s or Master’s degree of at least two years. Compare campuses, intakes and tuition across <strong id="hero-unis">19</strong> Australian universities.</p></div>
+      <section class="official-resources" aria-labelledby="resources-title">
+        <h2 id="resources-title">Official updates and resources</h2>
+        <a href="https://immi.homeaffairs.gov.au/visas/getting-a-visa/fees-and-charges/current-visa-pricing" target="_blank" rel="noopener noreferrer"><strong>Visa fees and charges</strong><span>Department of Home Affairs</span></a>
+        <a href="https://immi.homeaffairs.gov.au/news-media/archive" target="_blank" rel="noopener noreferrer"><strong>Migration and visa news</strong><span>Department of Home Affairs</span></a>
+        <a href="https://www.studyaustralia.gov.au/en/tools-and-resources/news" target="_blank" rel="noopener noreferrer"><strong>International student news</strong><span>Study Australia</span></a>
+      </section>
+    </div></section>
+    <div class="shell">
+      <section class="search-panel" id="finder" aria-label="Find courses">
+        <label for="q">Search courses and specialisations</label>
+        <div class="search-line"><input id="q" type="search" placeholder="Course, subject, campus or CRICOS code" autocomplete="off"><button id="mobile-filters" class="mobile-filters" type="button" aria-expanded="false" aria-controls="filters">Filters</button></div>
+        <div class="quick-search"><span>Popular searches</span><button data-query="Construction">Construction</button><button data-query="Social Work">Social work</button><button data-query="Business Analytics">Business analytics</button><button data-query="Engineering">Engineering</button></div>
+      </section>
+      <noscript><p>Enable JavaScript to search the catalogue. You can also download the university CSV files below.</p></noscript>
+      <div class="layout">
+        <aside class="filters" id="filters" aria-label="Course filters">
+          <div class="filter-header"><h2>Filters</h2><button id="reset" type="button" class="text-button">Clear all</button></div><div id="controls"></div>
+          <div class="filter-group"><label for="budget">Maximum listed tuition (AUD)</label><input id="budget" type="number" min="0" inputmode="numeric" placeholder="e.g. 45000"><small>Applies to the fee period shown on each listing.</small></div>
+          <label class="saved-check"><input id="saved" type="checkbox"> My shortlist</label>
+          <details class="notes"><summary>How locations are classified</summary><p>Regional campuses fall within a <a href="https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/employer-nomination-scheme-186/regional-postcodes">designated regional postcode</a>. Individual eligibility for a second graduate visa also depends on the <a href="https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/temporary-graduate-485/second-post-higher-education-work">Home Affairs visa requirements</a>.</p></details>
+        </aside>
+        <section class="results" aria-label="Course results"><div class="results-toolbar"><h2 id="count" aria-live="polite" aria-atomic="true">Loading courses…</h2><div class="results-actions"><label for="sort">Sort by</label><select id="sort"><option value="relevance">Catalogue order</option><option value="name">Course name</option><option value="fee-asc">Listed fee: low to high</option><option value="fee-desc">Listed fee: high to low</option></select><button id="export" type="button">Export CSV</button></div></div><div id="chips" class="chips" hidden></div><div class="cards" id="cards"></div><button id="more" class="more-button" type="button">Show more courses</button></section>
+      </div>
+      <section class="coverage" id="coverage"><h2>University directory</h2><p>Choose a university to see its courses or download its catalogue where available.</p><div class="coverage-grid" id="coverage-grid"></div>
+
+      </section>
+    </div>
+  </main>
+  <a class="assistant-shortcut" href="/assistant.html">Ask about courses</a>
+  <footer><div class="shell foot-inner"><div><strong>BEC Global</strong><p>2027 Australian course finder for international students.</p><p>Confirm current fees and entry requirements with the university before applying.</p></div><div><a href="https://www.becgpl.com/contact">Speak with a BEC counsellor</a><a href="#top">Back to top</a></div></div></footer>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en-AU"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course Assistant | BEC Global</title>
+<meta name="description" content="Find Australian course links by subject, state and degree.">
+<link rel="icon" type="image/jpeg" href="/assets/bec-logo.jpg"><link rel="stylesheet" href="/styles.css">
+<script defer src="/catalogue.js"></script><script defer src="/catalogue-core.js"></script><script defer src="/assistant.js"></script>
+</head><body>
+<header><div class="shell masthead">
+<a class="brand" href="https://becgpl.com/" aria-label="Visit the BEC Global website"><img src="/assets/bec-logo.jpg" alt="" width="52" height="52"><span>BEC Global<small>International education</small></span></a>
+<nav aria-label="Main navigation"><a href="/#finder">Course search</a><a href="/assistant.html" aria-current="page">Course assistant</a><a href="/#coverage">Universities</a><a class="contact" href="https://www.becgpl.com/contact">Contact BEC</a></nav>
+</div></header>
+<main class="shell assistant-page"><a class="back-to-search" href="/#finder">Back to course search</a>
+<section class="course-assistant" id="assistant" aria-labelledby="assistant-title">
+        <div><p class="assistant-label">Course search assistant</p><h2 id="assistant-title">Need help finding a course?</h2><p>Tell us a subject, location or degree to find matching university links.</p></div>
+        <form id="ask-form"><label for="ask">What would you like to study?</label><div class="ask-line"><input id="ask" required maxlength="400" placeholder="Project Management in NT, VIC &amp; WA"><button type="submit">Find course links</button></div></form>
+        <div id="answer" aria-live="polite"></div>
+      </section>
+<p class="assistant-note">Searches the current course finder catalogue using your keywords. Use subject names, states and degree levels for the clearest results.</p>
+</main>
+<footer><div class="shell foot-inner"><div><strong>BEC Global</strong><p>2027 Australian course finder for international students.</p></div><div><a href="https://www.becgpl.com/contact">Speak with a BEC counsellor</a></div></div></footer>
+</body></html>

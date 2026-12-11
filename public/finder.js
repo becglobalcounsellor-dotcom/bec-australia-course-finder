@@ -1,0 +1,175 @@
+const counts = new Map();
+for (const row of rows) counts.set(row[1],(counts.get(row[1]) || 0)+1);
+const selects = fieldDefinitions.map((field,index)=>{
+  const group = document.createElement('div');
+  group.className = 'filter-group';
+  const label = document.createElement('label');
+  const select = document.createElement('select');
+  select.id = 'filter-'+field.key;
+  label.htmlFor = select.id;
+  label.textContent = field.label;
+  select.add(new Option(field.any,''));
+  const options = field.options || [...new Set(indices.flatMap(item=>item.values[index]))].sort();
+  for (const value of options) select.add(new Option(termLabels[value] || value,value));
+  group.append(label,select);
+  $('controls').append(group);
+  return select;
+});
+
+let saved = new Set();
+try {saved = new Set(JSON.parse(localStorage.getItem('bec-shortlist-2027') || '[]'));} catch {}
+// Preserve an existing bookmark when its imported course has a new source URL.
+const currentKeys = new Set(indices.map(item=>item.key));
+for (const key of [...saved]) {
+  if (typeof key!=='string' || currentKeys.has(key)) continue;
+  const [name,university,campus,cricos] = key.split('|');
+  const matches = indices.filter(({row})=>
+    row[1]===university && (row[0]===name || (cricos && row[9]===cricos)) &&
+    (row[3]===campus || (university==='Swinburne University of Technology' && campus==='Hawthorn' && row[3]==='Melbourne'))
+  );
+  if (matches.length===1) {saved.delete(key);saved.add(matches[0].key);}
+}
+let visible = [];
+let limit = 24;
+function restoreSearch(){
+  const params = new URLSearchParams(location.search);
+  $('q').value = params.get('q') || '';
+  selects.forEach((select,i)=>{select.value=params.get(fieldDefinitions[i].key) || '';});
+  $('budget').value = params.get('budget') || '';
+  $('sort').value = params.get('sort') || 'relevance';
+  if (!$('sort').value) $('sort').value='relevance';
+}
+function updateAddress(){
+  const url = new URL(location.href);
+  const values = {q:$('q').value.trim(),budget:$('budget').value,sort:$('sort').value==='relevance'?'':$('sort').value};
+  selects.forEach((select,i)=>{values[fieldDefinitions[i].key]=select.value;});
+  for (const [key,value] of Object.entries(values)){
+    if (value) url.searchParams.set(key,value); else url.searchParams.delete(key);
+  }
+  if(url.href!==location.href) history.replaceState(null,'',url);
+}
+function clearFilters(){
+  selects.forEach(select=>select.value='');
+  $('saved').checked=false;
+  $('sort').value='relevance';
+  $('q').value='';
+  $('budget').value='';
+}
+function compare(left,right){
+  const mode=$('sort').value;
+  if (mode==='name') return left.row[0].localeCompare(right.row[0]);
+  if (mode==='fee-asc' || mode==='fee-desc'){
+    if (!left.row[5]) return right.row[5]?1:0;
+    if (!right.row[5]) return -1;
+    return (left.row[5]-right.row[5])*(mode==='fee-asc'?1:-1);
+  }
+  return 0;
+}
+function detail(label,value){return '<div><dt>'+esc(label)+'</dt><dd>'+esc(value || 'Not found')+'</dd></div>';}
+function card(item,index){
+  const r=item.row, loc=item.values[2][0], marked=saved.has(item.key);
+  const fee=r[5]?'AUD '+amounts.format(r[5])+(r[6]?' / '+r[6]:''):'Not found';
+  const source='<a href="'+esc(r[10])+'" target="_blank" rel="noopener noreferrer">'+sourceLabel(r[10])+'</a>';
+  const feeSource=r[11] && r[11]!==r[10] && r[5]?'<a href="'+esc(r[11])+'" target="_blank" rel="noopener noreferrer">Fee source</a>':'';
+  const titleLink='<a href="'+esc(r[10])+'" target="_blank" rel="noopener noreferrer">'+esc(r[0])+'</a>';
+  const mark='<button class="bookmark" type="button" data-save="'+index+'" aria-pressed="'+marked+'" aria-label="'+esc((marked?'Remove from shortlist: ':'Shortlist: ')+r[0]+' at '+r[3])+'">'+(marked?'★':'☆')+'</button>';
+  const tags=[r[2],loc,...item.values[5].slice(0,1)].map(x=>'<span class="tag'+(x==='Regional'?' regional':'')+'">'+esc(x)+'</span>').join('');
+  return '<article class="card"><div class="card-top"><span>'+esc(r[1])+'</span>'+mark+'</div><h3>'+titleLink+'</h3><div class="tags">'+tags+'</div><dl>'+
+    detail('Campus',r[3])+detail('Intake',r[4])+detail('Duration',r[8])+detail('Tuition',fee)+detail('English requirement',r[7])+detail('CRICOS',r[9])+
+    (speciality(r)?detail('Specialisations',speciality(r)):'')+'</dl><div class="card-bottom">'+source+feeSource+'<button type="button" class="copy-url" data-copy="'+index+'">Copy '+(sourceLabel(r[10]).includes('PDF')?'guide':'course')+' link</button></div></article>';
+}
+function render(){
+  const words=$('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const budget=Number($('budget').value)||0;
+  visible=indices.filter(item=>words.every(word=>item.search.includes(word)) &&
+    selects.every((select,i)=>!select.value||item.values[i].includes(select.value)) &&
+    (!budget||(item.row[5]>0 && item.row[5]<=budget)) &&
+    (!$('saved').checked||saved.has(item.key)));
+  if ($('sort').value!=='relevance') visible.sort(compare);
+  $('count').textContent=amounts.format(visible.length)+(visible.length===1?' listing':' listings');
+  $('chips').replaceChildren();
+  const addChip=(label,clear)=>{
+    const button=document.createElement('button');
+    button.type='button';button.className='chip';button.textContent=label+' ×';
+    button.setAttribute('aria-label','Remove '+label);
+    button.onclick=()=>{clear();refresh();};$('chips').append(button);
+  };
+  selects.forEach(select=>{if(select.value) addChip(select.value,()=>{select.value='';});});
+  if (words.length) addChip($('q').value,()=>{$('q').value='';});
+  if (budget) addChip('AUD '+amounts.format(budget),()=>{$('budget').value='';});
+  if ($('saved').checked) addChip('Shortlist',()=>{$('saved').checked=false;});
+  $('chips').hidden=!$('chips').childElementCount;
+  $('cards').innerHTML=visible.slice(0,limit).map(card).join('') || '<div class="empty"><h3>No matching courses</h3><p>Try a broader search or clear your filters.</p><button id="empty-clear">Clear filters</button></div>';
+  if($('empty-clear')) $('empty-clear').onclick=()=>{clearFilters();refresh();};
+  $('more').hidden=visible.length<=limit;
+  $('export').disabled=!visible.length;
+}
+function refresh(){limit=24;render();updateAddress();}
+function browseUniversity(name){
+  clearFilters();
+  selects[0].value=name;
+  refresh();
+  location.hash='finder';
+  $('q').focus({preventScroll:true});
+}
+function uniLink(university,label){
+  const link=document.createElement('a');
+  const params=new URLSearchParams({university});
+  link.href='?'+params.toString()+'#finder';
+  link.textContent=label;
+  link.addEventListener('click',event=>{
+    if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault(); browseUniversity(university);
+  });
+  return link;
+}
+const files=new Map(downloads);
+for(const name of partners){
+  const box=document.createElement('div');box.className='coverage-item';
+  const link=uniLink(name,name);
+  const detail=document.createElement('div');detail.className='directory-meta';
+  const count=counts.get(name)||0;
+  detail.textContent=amounts.format(count)+(count===1?' listing':' listings');
+  if(files.has(name)){
+    const file=document.createElement('a');file.href=files.get(name);file.download='';
+    file.textContent='Download CSV';file.setAttribute('aria-label','Download '+name+' CSV');detail.append(file);
+  }
+  box.append(link,detail);$('coverage-grid').append(box);
+}
+$('hero-unis').textContent=counts.size;
+$('cards').addEventListener('click',event=>{
+  const button=event.target.closest('[data-save]');
+  if (!button) return;
+  const item=visible[Number(button.dataset.save)];
+  if (saved.has(item.key)) saved.delete(item.key); else saved.add(item.key);
+  try{localStorage.setItem('bec-shortlist-2027',JSON.stringify([...saved]));}catch{}
+  if ($('saved').checked) render();
+  else {
+    const marked=saved.has(item.key);
+    button.textContent=marked?'★':'☆';
+    button.setAttribute('aria-pressed',marked);
+    button.setAttribute('aria-label',(marked?'Remove from shortlist: ':'Shortlist: ')+item.row[0]+' at '+item.row[3]);
+  }
+});
+$('more').onclick=()=>{limit+=24;render();};
+$('reset').onclick=()=>{clearFilters();refresh();};
+$('mobile-filters').onclick=()=>{
+  const open=$('filters').classList.toggle('open');
+  $('mobile-filters').setAttribute('aria-expanded',String(open));
+};
+document.querySelectorAll('[data-query]').forEach(button=>button.onclick=()=>{
+  $('q').value=button.dataset.query;refresh();$('q').focus();
+});
+for(const control of [$('saved'),$('sort'),...selects]) control.addEventListener('change',refresh);
+for(const control of [$('q'),$('budget')]) control.addEventListener('input',refresh);
+window.addEventListener('popstate',()=>{restoreSearch();limit=24;render();});
+$('export').onclick=()=>{
+  const heading=['course_name','university','state','campus','intakes','international_tuition_aud','fee_period','english_requirement','duration','cricos_code','level','course_url','fee_source_url'];
+  const data=[heading,...visible.map(({row:r})=>[...r.slice(0,5),r[5]||'Not found',...r.slice(6,10),degree(r),...r.slice(10,12)])];
+  const csv=data.map(row=>row.map(value=>'"'+String(value||'Not found').replaceAll('"','""')+'"').join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
+  const link=document.createElement('a');link.href=url;link.download='BEC_Global_2027_Course_Finder_Results.csv';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+restoreSearch();
+render();

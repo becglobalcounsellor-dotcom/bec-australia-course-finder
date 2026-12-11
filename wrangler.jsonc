@@ -1,0 +1,7 @@
+{
+  "name": "bec-course-finder",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-12-01",
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "bec-course-finder" }],
+  "vars": { "COURSE_ADMIN_EMAIL": "counsellor@becgpl.com" }
+}
