@@ -70,12 +70,7 @@ export default {async fetch(req,env){
  const path=new URL(req.url).pathname;
  if(path.startsWith('/data/'))return new Response('Not found',{status:404});
  if(path==='/enquiry')return submitLead(req,bucket);
- if(path==='/enquiry.html')return Response.redirect(new URL('/',req.url),302);
- if(['/','/index.html','/assistant.html','/catalogue.js','/enquiry/check'].includes(path)){
-   const ok=await hasLead(req,bucket);
-   if(path==='/enquiry/check')return new Response(null,{status:ok?204:403,headers:privateHeaders});
-   if(!ok)return ['/','/index.html','/assistant.html'].includes(path)?asset('/enquiry.html',privateHeaders):new Response('Complete the enquiry form first.',{status:403,headers:privateHeaders});
- }
+ if(path==='/qr'||path==='/qr/'||path==='/enquiry.html')return asset('/enquiry.html',privateHeaders);
  if(path==='/admin/import'||path.startsWith('/admin/')){
  const email=req.headers.get('oai-authenticated-user-email');
  if(!email&&req.method==='GET')return Response.redirect(new URL('/signin-with-chatgpt?return_to=%2Fadmin%2Fimport',req.url),302);

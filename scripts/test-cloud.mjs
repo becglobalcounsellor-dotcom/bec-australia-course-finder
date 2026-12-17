@@ -7,14 +7,22 @@ db.exec('CREATE TABLE catalogue_records (key TEXT PRIMARY KEY, content TEXT NOT 
 const DB={prepare(sql){const stm=db.prepare(sql);return {bind(...args){return {first:()=>stm.get(...args),all:()=>({results:stm.all(...args)}),run:()=>({meta:stm.run(...args)})}}}}};
 const origin='https://site.example',owner='counsellor@becgpl.com';
 const call=(path,headers={},data,email)=>worker.fetch(new Request(origin+path,{method:data?'POST':'GET',headers:{origin,'content-type':'application/json',...headers},body:JSON.stringify(data)}),{DB,COURSE_ADMIN_EMAIL:owner},{access:email?{getIdentity:async()=>({email})}:undefined});
-const form=await (await call('/')).text();
+const form=await (await call('/qr')).text();
+assert.ok(form.includes("location.replace('/')"));
+for(const path of ['/','/index.html','/assistant.html','/catalogue.js']){
+ const response=await call(path);
+ assert.equal(response.status,200);
+ assert.doesNotMatch(await response.text(),/role="dialog"|#coverage/);
+}
 assert.match(form,/type="email"[^>]*required/);
 assert.doesNotMatch(form,/id="phone"[^>]*placeholder/);
 const lead={name:'Test Student',phone:'+919876543210',email:'test@example.org',course:'Master'};
 assert.equal((await call('/enquiry',{},{...lead,email:''})).status,400);
 const res=await call('/enquiry',{},lead);
 assert.equal(res.status,200);
-const cookie=res.headers.get('set-cookie').split(';')[0];
+assert.equal((await res.json()).saved,true);
+const cookie='unrelated=1';
+assert.equal(await (await call('/qr')).text(),form);
 for(const path of ['/','/assistant.html','/catalogue.js']){
  const page=await (await call(path,{cookie})).text();
  assert.doesNotMatch(page,/#coverage|University directory|const downloads=|role="dialog"/i);

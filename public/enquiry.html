@@ -25,8 +25,7 @@ form.onsubmit=async e=>{
  const result=await fetch('/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form))),signal:AbortSignal.timeout(16000)});
  const data=await result.json();
  if(!result.ok||!data.saved)throw Error(data.error||'Please try again.');
- if(!(await fetch('/enquiry/check',{cache:'no-store'})).ok)throw Error('Your details were saved. Allow cookies and refresh to continue.');
- location.reload();return;
+ location.replace('/');return;
  }catch(err){error.textContent=err.name==='Error'?err.message:'Unable to continue. Check your connection and try again.'}
  button.disabled=false;button.textContent='Explore courses →';
 };

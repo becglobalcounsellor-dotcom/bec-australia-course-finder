@@ -1,9 +1,5 @@
 const privateHeaders={'Cache-Control':'private, no-store','Vary':'Cookie'};
 const leadPrefix='enquiries/v1/';
-async function hasLead(req,bucket){
- const token=req.headers.get('cookie')?.match(/(?:^|;\s*)__Host-becVisit=([a-f0-9-]{36})(?:;|$)/)?.[1];
- return !!token && !!await bucket.head(leadPrefix+token);
-}
 async function submitLead(req,bucket){
  const fail=(error,status=400)=>Response.json({error},{status,headers:privateHeaders});
  if(req.method!=='POST'||req.headers.get('origin')!==new URL(req.url).origin||!req.headers.get('content-type')?.startsWith('application/json'))return fail('Invalid request.',403);
@@ -25,7 +21,7 @@ async function submitLead(req,bucket){
  const saved=await bucket.put(leadPrefix+id,record,{customMetadata:{lead:btoa(String.fromCharCode(...new TextEncoder().encode(record)))}});
  if(!saved)throw Error();
  }catch{return fail('We could not save your details. Please try again.',503)}
- return Response.json({saved:true},{headers:{...privateHeaders,'Set-Cookie':'__Host-becVisit='+id+'; Path=/; Secure; HttpOnly; SameSite=Lax'}});
+ return Response.json({saved:true},{headers:privateHeaders});
 }
 async function exportLeads(bucket){
  let cursor;const rows=[];
