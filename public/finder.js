@@ -220,43 +220,6 @@ function render(){
   $('export').disabled=!visible.length;
 }
 function refresh(){limit=24;render();updateAddress();}
-function browseUniversity(name){
-  clearFilters();
-  selects[0].value=name;
-  refresh();
-  // Jump directly to results rather than animating a long scroll from the directory.
-  const target = document.getElementById('finder');
-  const address = new URL(location.href);
-  address.hash = 'finder';
-  history.replaceState(null, '', address);
-  target.scrollIntoView({behavior:'instant',block:'start'});
-  $('q').focus({preventScroll:true});
-}
-function uniLink(university,label){
-  const link=document.createElement('a');
-  const params=new URLSearchParams({university});
-  link.href='?'+params.toString()+'#finder';
-  link.textContent=label;
-  link.addEventListener('click',event=>{
-    if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault(); browseUniversity(university);
-  });
-  return link;
-}
-const files=new Map(downloads);
-for(const name of partners){
-  if(!counts.has(name)) continue;
-  const box=document.createElement('div');box.className='coverage-item';
-  const link=uniLink(name,name);
-  const detail=document.createElement('div');detail.className='directory-meta';
-  const count=counts.get(name)||0;
-  detail.textContent=amounts.format(count)+(count===1?' listing':' listings');
-  if(files.has(name)){
-    const file=document.createElement('a');file.href=files.get(name);file.download='';
-    file.textContent='Download CSV';file.setAttribute('aria-label','Download '+name+' CSV');detail.append(file);
-  }
-  box.append(link,detail);$('coverage-grid').append(box);
-}
 $('hero-unis').textContent=counts.size;
 $('cards').addEventListener('click',event=>{
   const button=event.target.closest('[data-save]');

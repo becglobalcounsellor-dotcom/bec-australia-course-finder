@@ -49,8 +49,15 @@ function d1Storage(db){
    const row=await db.prepare('SELECT content, revision FROM catalogue_records WHERE key = ?').bind(key).first();
    return row ? {etag:String(row.revision),json:async()=>JSON.parse(row.content)} : null;
   },
+  async head(key){
+   return db.prepare('SELECT 1 FROM catalogue_records WHERE key = ?').bind(key).first();
+  },
+  async list({prefix,cursor}){
+   const {results}=await db.prepare('SELECT key,content FROM catalogue_records WHERE key >= ? AND key < ? AND key > ? ORDER BY key LIMIT 300').bind(prefix,prefix+'~',cursor||prefix).all();
+   return {objects:results,truncated:results.length===300,cursor:results.at(-1)?.key};
+  },
   async put(key,body,options){
-   const expected=options.onlyIf.etagMatches;
+   const expected=options.onlyIf?.etagMatches;
    const result=expected
     ? await db.prepare('UPDATE catalogue_records SET content = ?, revision = revision + 1 WHERE key = ? AND revision = ?').bind(body,key,Number(expected)).run()
     : await db.prepare('INSERT OR IGNORE INTO catalogue_records (key, content, revision) VALUES (?, ?, 1)').bind(key,body).run();
@@ -61,14 +68,29 @@ function d1Storage(db){
 export default {async fetch(req,env){
  const bucket=env.DB ? d1Storage(env.DB) : env.BUCKET;
  const path=new URL(req.url).pathname;
+ if(path.startsWith('/data/'))return new Response('Not found',{status:404});
+ if(path==='/enquiry')return submitLead(req,bucket);
+ if(path==='/enquiry.html')return Response.redirect(new URL('/',req.url),302);
+ if(['/','/index.html','/assistant.html','/catalogue.js','/enquiry/check'].includes(path)){
+   const ok=await hasLead(req,bucket);
+   if(path==='/enquiry/check')return new Response(null,{status:ok?204:403,headers:privateHeaders});
+   if(!ok)return ['/','/index.html','/assistant.html'].includes(path)?asset('/enquiry.html',privateHeaders):new Response('Complete the enquiry form first.',{status:403,headers:privateHeaders});
+ }
  if(path==='/admin/import'||path.startsWith('/admin/')){
  const email=req.headers.get('oai-authenticated-user-email');
  if(!email&&req.method==='GET')return Response.redirect(new URL('/signin-with-chatgpt?return_to=%2Fadmin%2Fimport',req.url),302);
  if(!email||!env.COURSE_ADMIN_EMAIL||email.toLowerCase()!==env.COURSE_ADMIN_EMAIL.toLowerCase())return new Response('Administrator access required.',{status:403});
+ if(path.startsWith('/admin/data/')&&req.method==='GET')return asset(path.slice(6),privateHeaders);
+ if(path==='/admin/leads.xlsx'&&req.method==='GET')return exportLeads(bucket);
  if(path==='/admin/import'&&req.method==='GET')return asset('/admin.html',{'Cache-Control':'no-store'});
  if(path==='/admin/data'&&req.method==='GET'){
    const [courses,extra]=await Promise.all([readImports(bucket),readUniversities(bucket)]);
-   return Response.json({courses:courses.rows,universities:extra.items},{headers:{'Cache-Control':'no-store'}});
+   const names=await bucket.get('imports/directory-labels.json');
+   const labels=new Map(names?await names.json():[]);
+   const entries=[...directory,...extra.items.map(u=>[u.name,0,null])].map(([name,count,file])=>({
+     name,label:labels.get(name)||name,count:count+courses.rows.filter(row=>row[1]===name).length,file:file?'/admin/'+file:null
+   }));
+   return Response.json({courses:courses.rows,universities:extra.items,directory:entries},{headers:{'Cache-Control':'no-store'}});
  }
  if(req.method!=='POST'||req.headers.get('origin')!==new URL(req.url).origin||!req.headers.get('content-type')?.startsWith('application/json'))return new Response('Invalid request',{status:403});
  try{
@@ -76,6 +98,14 @@ export default {async fetch(req,env){
  const extra=await readUniversities(bucket);
  const knownDomains=[...domains,...extra.items.map(item=>item.domain)];
  const names=[...universities,...extra.items.map(item=>item.name)];
+ if(path==='/admin/directory'){
+   if(!names.includes(payload.name)||typeof payload.label!=='string'||payload.label.length>150)throw Error('Check the university name.');
+   const key='imports/directory-labels.json',obj=await bucket.get(key);
+   const labels=new Map(obj?await obj.json():[]),label=payload.label.trim();
+   if(label&&label!==payload.name)labels.set(payload.name,label);else labels.delete(payload.name);
+   await writeConditionally(bucket,key,[...labels],obj?.etag);
+   return Response.json({saved:true});
+ }
  if(path==='/admin/university'){
    const name=String(payload.name||'').trim(),domain=String(payload.domain||'').trim().toLowerCase();
    if(!name||name.length>150||!/^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)\.edu\.au$/.test(domain))throw Error('Enter a university name and its official domain, such as example.edu.au.');
@@ -108,7 +138,7 @@ export default {async fetch(req,env){
  return new Response(assets[path][1]+'\nfor(const u of '+JSON.stringify(extra.items)+')partners.push(u.name);\nfor(const r of '+JSON.stringify(stored.rows)+')rows.push(r);',{headers:{'Content-Type':'application/javascript','Cache-Control':'no-store'}});
  }
  if(path==='/admin.html')return new Response('Not found',{status:404});
- return asset(path==='/'?'/index.html':path);
+ return asset(path==='/'?'/index.html':path,path==='/'||path.endsWith('.html')?privateHeaders:{});
 }};
 function asset(path,headers={}){
  const entry=Object.hasOwn(assets,path)&&assets[path];if(!entry)return new Response('Not found',{status:404});

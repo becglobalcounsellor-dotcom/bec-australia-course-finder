@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Explore Australian courses | BEC Global</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top left,#246950,transparent 60%),#103e32;color:#133e33;font:16px/1.45 system-ui,sans-serif;display:grid;place-items:center;min-height:100svh;padding:16px}
+main{width:min(100%,440px);background:white;border-radius:24px;padding:clamp(22px,5vw,36px);box-shadow:0 22px 68px #062b2380;border-top:6px solid #d9ed8d}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}img{width:110px;max-height:60px;object-fit:contain}small{font-weight:700;letter-spacing:.08em;font-size:11px;background:#edf5d9;padding:6px 10px;border-radius:20px}
+h1{font-size:clamp(24px,5vw,29px);line-height:1.15;letter-spacing:-.035em;margin:23px 0 8px}p{font-size:14px;color:#50645d;margin:0 0 18px}label{display:block;font-size:14px;font-weight:650;margin:14px 0 6px}
+input,select,button{font:inherit;width:100%;padding:12px;border:1px solid #bbcfc5;border-radius:10px;background:white;color:inherit}input:focus,select:focus{outline:2px solid #19855e}
+button{background:#103e32;color:white;font-weight:650;cursor:pointer;border:none;padding:15px}button:hover{background:#19634e}button:disabled{opacity:.7}aside{font-size:13px;color:#51675f;margin:18px 0}#error{color:#a32e19;font-size:14px}#error:not(:empty){margin-bottom:12px}
+</style></head><body><main role="dialog" aria-modal="true" aria-labelledby="title">
+<header><img src="/assets/bec-logo.jpg" alt="BEC Global"><small>AUSTRALIA · 2027</small></header>
+<h1 id="title">Find your course in Australia</h1><p>Enter your details to explore courses. All fields are required.</p>
+<form method="post" action="/enquiry">
+<label for="name">Name</label><input id="name" name="name" autocomplete="name" placeholder="Your full name" maxlength="90" required>
+<label for="phone">Phone number</label><input id="phone" type="tel" name="phone" autocomplete="tel" maxlength="25" required>
+<label for="email">Email address</label><input id="email" type="email" name="email" autocomplete="email" maxlength="254" required>
+<label for="course">Course you’re looking for</label><select name="course" id="course" required><option value="" selected disabled>Select a study level</option><option>Bachelor</option><option>Master</option><option>Research</option><option>N/A</option></select>
+<aside>BEC Global will save your details and may contact you about your course enquiry.</aside>
+<div role="alert" id="error"></div><button>Explore courses →</button></form></main>
+<script>
+const form=document.querySelector('form'),button=form.querySelector('button'),error=document.querySelector('#error');
+form.onsubmit=async e=>{
+ e.preventDefault();if(button.disabled)return;
+ button.disabled=true;error.textContent='';button.textContent='Saving…';
+ try{
+ const result=await fetch('/enquiry',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(form))),signal:AbortSignal.timeout(16000)});
+ const data=await result.json();
+ if(!result.ok||!data.saved)throw Error(data.error||'Please try again.');
+ if(!(await fetch('/enquiry/check',{cache:'no-store'})).ok)throw Error('Your details were saved. Allow cookies and refresh to continue.');
+ location.reload();return;
+ }catch(err){error.textContent=err.name==='Error'?err.message:'Unable to continue. Check your connection and try again.'}
+ button.disabled=false;button.textContent='Explore courses →';
+};
+</script></body></html>

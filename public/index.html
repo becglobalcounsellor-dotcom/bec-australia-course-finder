@@ -28,7 +28,7 @@
   <a class="skip-link" href="#q">Skip to course search</a>
   <header><div class="shell masthead">
     <a class="brand" href="https://becgpl.com/" aria-label="Visit the BEC Global website"><img src="assets/bec-logo.jpg" alt="" width="52" height="52"><span>BEC Global<small>International education</small></span></a>
-    <nav aria-label="Main navigation"><a href="#finder">Course search</a><a href="/assistant.html">Course assistant</a><a href="#coverage">Universities</a><a class="contact" href="https://www.becgpl.com/contact">Contact BEC</a></nav>
+    <nav aria-label="Main navigation"><a href="#finder">Course search</a><a href="/assistant.html">Course assistant</a><a class="contact" href="https://www.becgpl.com/contact">Contact BEC</a></nav>
   </div></header>
   <main>
     <section class="hero"><img class="hero-watermark" src="assets/bec-logo.jpg" alt="" aria-hidden="true"><div class="shell hero-inner">
@@ -46,7 +46,7 @@
         <div class="search-line"><input id="q" type="search" placeholder="Course, subject, campus or CRICOS code" autocomplete="off"></div>
         <div class="quick-search"><span>Popular searches</span><button data-query="Construction">Construction</button><button data-query="Social Work">Social work</button><button data-query="Business Analytics">Business analytics</button><button data-query="Engineering">Engineering</button></div>
       </section>
-      <noscript><p>Enable JavaScript to search the catalogue. You can also download the university CSV files below.</p></noscript>
+      <noscript><p>Enable JavaScript to search the catalogue.</p></noscript>
       <div class="layout">
         <aside class="filters" id="filters" aria-label="Course filters">
           <div class="filter-header"><h2>Filters</h2><button id="reset" type="button" class="text-button">Clear all</button></div><div id="controls"></div>
@@ -56,9 +56,7 @@
         </aside>
         <section class="results" aria-label="Course results"><div class="results-toolbar"><h2 id="count" aria-live="polite" aria-atomic="true">Loading courses…</h2><div class="results-actions"><label for="sort">Sort by</label><select id="sort"><option value="relevance">Random order</option><option value="name">Course name</option><option value="fee-asc">Listed fee: low to high</option><option value="fee-desc">Listed fee: high to low</option></select><button id="export" type="button">Export CSV</button></div></div><div id="chips" class="chips" hidden></div><div class="cards" id="cards"></div><button id="more" class="more-button" type="button">Show more courses</button></section>
       </div>
-      <section class="coverage" id="coverage"><h2>University directory</h2><p>Choose a university to see its courses or download its catalogue where available.</p><div class="coverage-grid" id="coverage-grid"></div>
 
-      </section>
     </div>
   </main>
   <button id="mobile-filters" class="mobile-filters" type="button" aria-expanded="false" aria-controls="filters">Filters</button>
